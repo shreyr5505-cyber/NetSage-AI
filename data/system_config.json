@@ -1,0 +1,12 @@
+{
+  "project": "NetSage AI",
+  "mode": "Human-in-the-Loop",
+  "llm_provider": "Anthropic Claude (optional)",
+  "fallback": "deterministic evidence-based diagnosis",
+  "required_case_count": 30,
+  "approval_states": [
+    "Accepted",
+    "Edited",
+    "Rejected"
+  ]
+}

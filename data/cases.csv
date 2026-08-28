@@ -1,0 +1,53 @@
+case_id,symptom,topology_note,show_outputs,expected_fault,osi_layer,concept_tag,severity,next_command,fix_steps
+NET-001,PC gets IP but cannot reach Server1 in VLAN 30,Router-on-a-stick with VLAN 10 and VLAN 30 subinterfaces,"Gi0/0.10 is up, line protocol is up
+Gi0/0.30 is administratively down, line protocol is down",VLAN 30 router subinterface is shut down,L3,Inter-VLAN Routing,High,show running-config interface Gi0/0.30,interface Gi0/0.30; no shutdown
+NET-002,PC in VLAN 20 cannot reach default gateway,Access switch connected to router; PC is in VLAN 20,"show vlan brief: VLAN 20 active
+show interfaces Gi0/1 switchport: Access VLAN: 10",Switch port is assigned to VLAN 10 instead of VLAN 20,L2,VLAN,High,show interfaces Gi0/1 switchport,interface Gi0/1; switchport access vlan 20
+NET-003,Clients receive 169.254.x.x addresses,LAN uses DHCP from local router,"show ip dhcp binding: no bindings
+show running-config | include dhcp: no ip dhcp pool",DHCP pool is missing,L3,DHCP,High,show running-config | section dhcp,ip dhcp pool LAN; network 192.168.10.0 255.255.255.0; default-router 192.168.10.1
+NET-004,Client has IP but cannot resolve example.com,DNS server is reachable from client VLAN,"ipconfig: DNS Server 192.168.10.53
+ping 192.168.10.53: Success
+nslookup example.com: DNS request timed out",DNS service is unreachable/not responding despite IP connectivity,L7,DNS,Medium,ping 192.168.10.53; show ip interface brief,Verify DNS service and server reachability
+NET-005,Two hosts report duplicate IP address,Two access ports connect end hosts,"show mac address-table: same IP learned through two hosts
+ARP table shows conflicting MAC entries",Duplicate IP addressing exists,L3,IP Addressing,High,show arp,Assign unique IP addresses; renew DHCP lease if applicable
+NET-006,Inter-VLAN ping fails only from VLAN 10 to VLAN 30,Router has subinterfaces for both VLANs,"show ip interface brief: Gi0/0.10 up/up, Gi0/0.30 up/up
+show run: encapsulation dot1Q 30 missing on .30",VLAN 30 subinterface lacks correct 802.1Q encapsulation,L2,Trunking,High,show running-config interface Gi0/0.30,encapsulation dot1Q 30
+NET-007,Trunk link is up but VLAN 30 traffic does not pass,Switch-to-switch trunk,"show interfaces trunk: allowed VLANs: 10,20
+VLAN 30 exists",VLAN 30 is not allowed on the trunk,L2,Trunking,High,show interfaces trunk,switchport trunk allowed vlan add 30
+NET-008,Host can reach gateway but not remote network,Static routing topology,show ip route: no route to 10.20.0.0/16,Missing route to remote network,L3,Static Routing,High,show ip route,ip route 10.20.0.0 255.255.0.0 <next-hop>
+NET-009,OSPF neighbors do not form,Two routers connected on 10.0.0.0/30,"show ip ospf neighbor: empty
+show run interface Gi0/1: passive-interface effect on interface","OSPF interface is passive, preventing adjacency",L3,OSPF,High,show ip ospf interface,no passive-interface Gi0/1
+NET-010,OSPF neighbor is FULL but route is missing,Three-router OSPF topology,"show ip ospf neighbor: FULL
+show ip route ospf: no 172.16.30.0/24",Remote LAN is not advertised into OSPF,L3,OSPF,High,show running-config | section router ospf,Add network statement for 172.16.30.0/24
+NET-011,ACL blocks web access but ping works,Extended ACL on LAN edge,"show access-lists: deny tcp any host 192.168.20.10 eq 80
+ping succeeds",ACL explicitly denies TCP port 80,L4,ACL,High,show access-lists,Permit required TCP/80 traffic before deny
+NET-012,Guest VLAN can reach internal server,Guest Wi-Fi should be isolated,show access-lists GUEST-IN: no deny for 10.10.0.0/16,Guest isolation ACL rule is missing,L3/L4,Guest Security,High,show access-lists GUEST-IN,Add deny rule for guest-to-internal traffic
+NET-013,NAT overload is configured but inside hosts cannot access internet,PAT on edge router,"show ip nat translations: empty
+show run: ip nat inside on LAN, but outside interface lacks ip nat outside",NAT outside designation is missing,L3,NAT/PAT,High,show ip nat statistics,interface Gi0/1; ip nat outside
+NET-014,Internet works for router but not LAN clients,PAT configuration,"show run: access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 10 interface Gi0/1 overload",NAT references ACL 10 while only ACL 1 exists,L3,NAT/PAT,High,show running-config | include ip nat,Correct NAT ACL reference to ACL 1
+NET-015,Switch port is down and connected PC is offline,Access port to endpoint,show interfaces Gi0/2 status: administratively down,Interface is manually shut down,L1,Interface Status,High,show interfaces status,interface Gi0/2; no shutdown
+NET-016,Switch reports VLAN does not exist,New access VLAN requested,show vlan brief: VLAN 40 absent,Required VLAN 40 has not been created,L2,VLAN,Medium,show vlan brief,vlan 40; name USERS40
+NET-017,PC has wrong default gateway,DHCP scope configured for 192.168.50.0/24,"ipconfig: IP 192.168.50.25, gateway 192.168.40.1",DHCP default-router option is incorrect,L3,DHCP,High,show running-config | section dhcp,Set default-router 192.168.50.1
+NET-018,DHCP clients get addresses from wrong subnet,Multiple VLANs with DHCP pools,show ip dhcp binding: 192.168.10.x assigned on VLAN 20,DHCP pool/network mapping is incorrect,L3,DHCP,High,show ip dhcp binding,Correct DHCP pool network and relay/VLAN configuration
+NET-019,Remote site is unreachable after WAN change,Two routers use static routes,show ip route: route points to old next-hop 10.0.0.1,Static route has stale next-hop,L3,Static Routing,High,show ip route 172.20.0.0,Remove stale route and add correct next-hop
+NET-020,Router interface has wrong subnet mask,Point-to-point link should be /30,"show ip interface brief: 10.0.0.1/24
+peer: 10.0.0.2/30",Subnet mask mismatch on point-to-point link,L3,IP Addressing,High,show running-config interface Gi0/1,ip address 10.0.0.1 255.255.255.252
+NET-021,VLAN 50 works locally but not across switches,VLAN exists on both switches,"show interfaces trunk: VLAN 50 allowed
+show vlan brief: VLAN 50 active only on SW1",VLAN 50 is missing on SW2,L2,VLAN,Medium,show vlan brief,vlan 50
+NET-022,SSH login fails while console works,Management SVI is reachable,"show run | section line vty: transport input telnet
+SSH client: connection refused",VTY lines do not permit SSH,L7,SSH Management,Medium,show running-config | section line vty,line vty 0 4; transport input ssh
+NET-023,Switch management IP cannot be reached from another subnet,SVI is configured and up,"show ip interface brief: Vlan10 up/up
+show run: no ip default-gateway",Layer-2 switch lacks a management default gateway,L3,Switch Management,Medium,show running-config | include default-gateway,ip default-gateway 192.168.10.1
+NET-024,Wireless clients connect to SSID but cannot access LAN,AP maps SSID to guest VLAN,"show vlan: SSID mapped to VLAN 99
+ACL blocks guest-to-LAN",Guest policy is intentionally/incorrectly blocking LAN access,L2/L3,Wireless,Medium,show access-lists,Review VLAN/ACL policy and permit only required destinations
+NET-025,Port-channel remains individual links,Two switches configured for EtherChannel,"show etherchannel summary: ports are suspended
+channel-group modes do not match",EtherChannel negotiation mode mismatch,L2,EtherChannel,High,show etherchannel summary,"Use compatible LACP modes, e.g. active/active"
+NET-026,HSRP clients use unreachable gateway,Two routers provide gateway redundancy,"show standby brief: R1 Active, R2 Standby
+R1 LAN interface is down",Active HSRP gateway interface is down,L3,HSRP,High,show standby brief,Restore active router interface or adjust HSRP priority
+NET-027,Ping works but HTTPS fails,Server reachable over IP,"ping 192.168.20.10: Success
+show access-lists: deny tcp any host 192.168.20.10 eq 443",ACL blocks HTTPS port 443,L4,ACL,High,show access-lists,Permit required TCP/443 traffic
+NET-028,Default route exists but internet still fails,Edge router has WAN interface,"show ip route 0.0.0.0: via 203.0.113.1
+show interface Gi0/1: line protocol down",WAN interface is down despite default route,L1/L3,WAN,Critical,show interfaces Gi0/1,no shutdown; verify physical/link status
+NET-029,Router cannot reach directly connected LAN,LAN interface configured,show ip interface brief: Gi0/0 192.168.1.1 administratively down,LAN interface is shut down,L1,Interface Status,High,show ip interface brief,interface Gi0/0; no shutdown
+NET-030,Inter-VLAN routing works but one subnet is missing from DHCP,Router-on-a-stick with three VLANs,show run: pools for VLAN10 and VLAN20; no pool for VLAN30,DHCP pool for VLAN 30 is missing,L3,DHCP + VLAN,High,show running-config | section dhcp,Create VLAN 30 DHCP pool with correct network/default-router

@@ -23,3 +23,6 @@ The project works in offline demo mode without an API key. For a genuine live Cl
 
 ## Safety
 No configuration command is automatically deployed. Every recommendation is presented for human approval/edit/rejection.
+
+## GitHub Repository
+https://github.com/shreyr5505-cyber/NetSage-AI
